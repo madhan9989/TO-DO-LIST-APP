@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced To-Do List</title>
+  <style>
+    * {margin:0; padding:0; box-sizing:border-box;}
+    body {font-family: Arial, sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; transition: background 0.3s, color 0.3s;}
+    
+    body.dark {background:#111; color:white;}
+    body.light {background:#f5f5f5; color:#333;}
+
+    .container {width:90%; max-width:500px; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); transition: background 0.3s, color 0.3s;}
+    body.dark .container {background:#222;}
+    body.light .container {background:#fff;}
+
+    h1 {text-align:center; margin-bottom:20px;}
+
+    .theme-toggle {text-align:right; margin-bottom:10px;}
+    .theme-toggle button {padding:5px 10px; border:none; border-radius:5px; cursor:pointer; font-weight:bold;}
+    body.dark .theme-toggle button {background:#e50914; color:white;}
+    body.light .theme-toggle button {background:#333; color:white;}
+
+    .input-section {display:flex; margin-bottom:15px;}
+    #taskInput {flex:1; padding:10px; border:none; border-radius:5px 0 0 5px; outline:none; transition: background 0.3s, color 0.3s;}
+    body.dark #taskInput {background:#333; color:white;}
+    body.light #taskInput {background:#eee; color:#333;}
+
+    #addTaskBtn {padding:10px 20px; border:none; cursor:pointer; border-radius:0 5px 5px 0; transition: background 0.3s;}
+    body.dark #addTaskBtn {background:#e50914; color:white;}
+    body.light #addTaskBtn {background:#333; color:white;}
+
+    #taskList {list-style:none;}
+    .task {padding:12px; margin-bottom:10px; border-radius:5px; display:flex; justify-content:space-between; align-items:center; transition: background 0.3s, color 0.3s;}
+    body.dark .task {background:#333; color:white;}
+    body.light .task {background:#eee; color:#333;}
+
+    .task.completed {text-decoration:line-through; opacity:0.6;}
+
+    .task button {border:none; padding:5px 10px; border-radius:4px; cursor:pointer; margin-left:5px; transition: background 0.3s;}
+    body.dark .task button {background:#e50914; color:white;}
+    body.light .task button {background:#333; color:white;}
+
+    @media(max-width:500px){ .container {width:95%;} }
+  </style>
+</head>
+<body class="dark">
+
+  <div class="container">
+    <div class="theme-toggle">
+      <button id="toggleTheme">Switch to Light Mode</button>
+    </div>
+
+    <h1>To-Do List</h1>
+
+    <div class="input-section">
+      <input type="text" id="taskInput" placeholder="Enter your task...">
+      <button id="addTaskBtn">Add</button>
+    </div>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    // --------- THEME TOGGLE ----------
+    const body = document.body;
+    const toggleBtn = document.getElementById("toggleTheme");
+
+    toggleBtn.addEventListener("click", () => {
+      if(body.classList.contains("dark")) {
+        body.classList.replace("dark", "light");
+        toggleBtn.textContent = "Switch to Dark Mode";
+        localStorage.setItem("theme","light");
+      } else {
+        body.classList.replace("light", "dark");
+        toggleBtn.textContent = "Switch to Light Mode";
+        localStorage.setItem("theme","dark");
+      }
+    });
+
+    const savedTheme = localStorage.getItem("theme");
+    if(savedTheme){
+      body.className = savedTheme;
+      toggleBtn.textContent = savedTheme==="dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+    }
+
+    // ---------- TODO LOGIC ----------
+    document.addEventListener("DOMContentLoaded", loadTasks);
+    document.getElementById("addTaskBtn").addEventListener("click", addTask);
+
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      const text = input.value.trim();
+      if(!text){ alert("Please enter a task!"); return; }
+
+      addTaskToUI(text);
+      saveTask(text);
+      input.value = "";
+    }
+
+    function addTaskToUI(text, completed=false) {
+      const list = document.getElementById("taskList");
+      const li = document.createElement("li");
+      li.className="task";
+      if(completed) li.classList.add("completed");
+
+      li.innerHTML = `
+        <span>${text}</span>
+        <div>
+          <button class="doneBtn">${completed?'Undo':'Done'}</button>
+          <button class="editBtn">Edit</button>
+          <button class="deleteBtn">Delete</button>
+        </div>
+      `;
+
+      const doneBtn = li.querySelector(".doneBtn");
+      const deleteBtn = li.querySelector(".deleteBtn");
+      const editBtn = li.querySelector(".editBtn");
+
+      doneBtn.addEventListener("click", ()=>{
+        li.classList.toggle("completed");
+        doneBtn.textContent = li.classList.contains("completed") ? "Undo" : "Done";
+        updateStorage();
+      });
+
+      deleteBtn.addEventListener("click", ()=>{
+        li.remove();
+        updateStorage();
+      });
+
+      editBtn.addEventListener("click", ()=>{
+        const newText = prompt("Edit Task:", li.querySelector("span").innerText);
+        if(newText && newText.trim() !== ""){
+          li.querySelector("span").innerText = newText.trim();
+          updateStorage();
+        }
+      });
+
+      list.appendChild(li);
+    }
+
+    function saveTask(text) {
+      const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks.push({text, completed:false});
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function loadTasks() {
+      const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks.forEach(t=>addTaskToUI(t.text,t.completed));
+    }
+
+    function updateStorage() {
+      const taskElements = document.querySelectorAll(".task");
+      const tasks = [];
+      taskElements.forEach(li=>{
+        tasks.push({
+          text: li.querySelector("span").innerText,
+          completed: li.classList.contains("completed")
+        });
+      });
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+  </script>
+
+</body>
+</html>
